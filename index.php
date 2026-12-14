@@ -26,6 +26,34 @@
 <a href="help/help_es.html" target="_blank">Español</a>, 
 <a href="help/help_en.html" target="_blank">English</a>
 <a href="help/help_gl.html" target="_blank">Galego</a>
+<br>
+<span id="historyDropdown" style="position:relative; display:inline-block; margin-top:4px;">
+  <button id="historyBtn" type="button" style="
+    font-size:inherit;
+    padding:4px 16px;
+    cursor:pointer;
+    background:none;
+    border:1px solid #aaa;
+    border-radius:3px;
+    vertical-align:baseline;
+  ">History ▾</button>
+  <div id="historyMenu" style="
+  display:none;
+  position:fixed;
+  top:60px;
+  right:20px;
+  z-index:9999;
+  background:#fff;
+  border:1px solid #ccc;
+  border-radius:4px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.15);
+  min-width:260px;
+  max-height:320px;
+  overflow-y:auto;
+  font-size:0.9em;
+  text-align:left;
+"></div>
+</span>
 </p>
 
 <div class="menu-row">
@@ -111,6 +139,39 @@
 <option value="eigenvectors(matrix([6,-11,6],[1,0,0],[0,1,0]));">Eigenvectors</option>
 </select>
 
+<button id="btn-assistant-courbe-2d"
+        type="button"
+        title="2D graph assistant"
+        onclick="openGraphAssistant('2d')"
+        style="margin-left:8px;padding:4px 10px;font-size:0.85em;cursor:pointer;background:#e8f4f8;border:1px solid #5b9bbd;border-radius:4px;color:#1a4a6b;font-weight:bold;vertical-align:middle;white-space:nowrap;">
+  📈 2D curve
+</button>
+
+<button id="btn-assistant-courbe-param"
+        type="button"
+        title="2D parametric curve assistant"
+        onclick="openGraphAssistant('param2d')"
+        style="margin-left:8px;padding:4px 10px;font-size:0.85em;cursor:pointer;background:#eef7ea;border:1px solid #6b9d5b;border-radius:4px;color:#2f5b1a;font-weight:bold;vertical-align:middle;white-space:nowrap;">
+  🔄 2D param
+</button>
+
+<button id="btn-assistant-courbe-3d"
+        type="button"
+        title="3D graph assistant"
+        onclick="openGraphAssistant('3d')"
+        style="margin-left:8px;padding:4px 10px;font-size:0.85em;cursor:pointer;background:#f4ecfb;border:1px solid #8a63b8;border-radius:4px;color:#4a2870;font-weight:bold;vertical-align:middle;white-space:nowrap;">
+  🧊 3D surface
+</button>
+
+<button id="btn-assistant-courbe-param3d"
+        type="button"
+        title="3D parametric curve assistant"
+        onclick="openGraphAssistant('param3d')"
+        style="margin-left:8px;padding:4px 10px;font-size:0.85em;cursor:pointer;background:#fff3e8;border:1px solid #c07835;border-radius:4px;color:#7a3c00;font-weight:bold;vertical-align:middle;white-space:nowrap;">
+  🌀 3D curve
+</button>
+
+
 </div>
 
 <hr>
@@ -195,7 +256,7 @@ document.getElementById('btn-pdf').addEventListener('click', function () {
 document.getElementById("saveBtn").addEventListener("click", function() {
     var textarea = document.getElementById("max");
     if (!textarea) {
-        alert("La zone de texte 'max' est introuvable !");
+        alert("Text area 'max' not found!");
         return;
     }
     var contenu = textarea.value;
@@ -240,7 +301,7 @@ fileInput.addEventListener('change', (event) => {
 document.getElementById("saveBatchBtn").addEventListener("click", function() {
     var textarea = document.getElementById("max");
     if (!textarea) {
-        alert("La zone de texte 'max' est introuvable !");
+        alert("Text area 'max' not found!");
         return;
     }
     var contenu = textarea.value;
@@ -345,7 +406,7 @@ fileInputWxmx.addEventListener('change', (event) => {
       // Extraction de content.xml
       const contentFile = zip.file('content.xml');
       if (!contentFile) {
-        alert('Fichier content.xml introuvable dans le .wxmx');
+        alert('content.xml not found in the .wxmx file');
         return;
       }
       const xmlText = await contentFile.async('string');
@@ -355,7 +416,7 @@ fileInputWxmx.addEventListener('change', (event) => {
       textarea.value = commands;
 
     } catch (err) {
-      alert('Erreur lors de la lecture du fichier .wxmx : ' + err.message);
+      alert('Error while reading the .wxmx file: ' + err.message);
     }
   };
   reader.readAsArrayBuffer(file);  // JSZip nécessite ArrayBuffer
@@ -391,6 +452,121 @@ function extractWxmxCommands(xmlText) {
 
 <button onclick="window.scrollTo({top: 0, behavior: 'smooth'});">Back to top</button>
 
+<script>
+// ── SESSION HISTORY ───────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function() {
+  const HISTORY_KEY = 'yamwi_sessions';
+  const HISTORY_MAX = 10;
+
+  function autoSaveSession() {
+    const ta = document.getElementById('max');
+    if (!ta) return;
+    const content = ta.value.trim();
+    if (!content) return;
+    try {
+      const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      if (history.length > 0 && history[0].content === content) return;
+      history.unshift({
+        label: new Date().toLocaleString('en-GB', {
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        }),
+        content: content
+      });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, HISTORY_MAX)));
+    } catch(e) {
+      console.warn('Yamwi: unable to save session.', e);
+    }
+  }
+
+  function buildHistoryMenu() {
+    const menu = document.getElementById('historyMenu');
+    let history = [];
+    try {
+      history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    } catch(e) {}
+
+    if (history.length === 0) {
+      menu.innerHTML = '<div style="padding:8px 12px; color:#888; font-style:italic;">No saved sessions</div>';
+      return;
+    }
+
+    const items = history.map((s, i) => {
+      const preview = s.content.replace(/\s+/g, ' ').slice(0, 45) + (s.content.length > 45 ? '…' : '');
+      return `<div onclick="loadSession(${i})" style="
+                padding:8px 12px;
+                cursor:pointer;
+                border-bottom:1px solid #eee;
+                line-height:1.5;"
+              onmouseover="this.style.background='#f0f4f8'"
+              onmouseout="this.style.background=''">
+        <div style="font-weight:600; font-size:0.82em; color:#555;">${s.label}</div>
+        <div style="font-size:0.78em; color:#888; font-family:monospace;">${preview.replace(/</g, '&lt;')}</div>
+      </div>`;
+    }).join('');
+
+    const clearBtn = `<div onclick="clearHistory()" style="
+        padding:8px 12px; text-align:center; color:#c0392b;
+        cursor:pointer; font-size:0.85em; border-top:1px solid #ddd; font-weight:600;"
+      onmouseover="this.style.background='#fdf0f0'"
+      onmouseout="this.style.background=''">
+      🗑 Clear all history
+    </div>`;
+
+    menu.innerHTML = items + clearBtn;
+  }
+
+  function toggleHistoryMenu() {
+    const menu = document.getElementById('historyMenu');
+    if (menu.style.display === 'none' || menu.style.display === '') {
+      const btn = document.getElementById('historyBtn');
+      const rect = btn.getBoundingClientRect();
+      menu.style.top  = (rect.bottom + 4) + 'px';
+      menu.style.right = (window.innerWidth - rect.right) + 'px';
+      buildHistoryMenu();
+      menu.style.display = 'block';
+    } else {
+      menu.style.display = 'none';
+    }
+  }
+
+  function loadSession(index) {
+    const ta = document.getElementById('max');
+    if (!ta) return;
+    try {
+      const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      if (history[index]) ta.value = history[index].content;
+    } catch(e) {}
+    document.getElementById('historyMenu').style.display = 'none';
+  }
+
+  function clearHistory() {
+    if (confirm('Clear all session history?')) {
+      try { localStorage.removeItem(HISTORY_KEY); } catch(e) {}
+      document.getElementById('historyMenu').style.display = 'none';
+    }
+  }
+
+  // Global functions (called from the inline onclick handlers of the menu and from yamwi.php)
+  window.loadSession       = loadSession;
+  window.autoSaveSession   = autoSaveSession;
+  window.toggleHistoryMenu = toggleHistoryMenu;
+  window.clearHistory      = clearHistory;
+
+  document.getElementById('historyBtn').addEventListener('click', function(e) {
+    e.stopPropagation();
+    toggleHistoryMenu();
+  });
+
+  document.addEventListener('click', function(e) {
+    const dropdown = document.getElementById('historyDropdown');
+    if (dropdown && !dropdown.contains(e.target)) {
+      document.getElementById('historyMenu').style.display = 'none';
+    }
+  });
+});
+</script>
+
 <p class="small-left"><a href="https://github.com/leo-butler/yamwi/" target = "_blank">Yamwi Source</a>
 <?php
 if ($git_info === '') { $git_info=`git rev-parse HEAD`; };
@@ -399,6 +575,579 @@ echo '<br><span id="yamwi-version">Yamwi version: <a href=https://github.com/leo
 <a class='validation' href='#' onclick="this.href='https://validator.w3.org/check?uri='+encodeURIComponent(location.href); return true;">Validate</a>
 </p>
 
+
+<div id="graph-assistant-overlay"
+     onclick="closeGraphAssistant()"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:999;"></div>
+
+<div id="graph-assistant-panel"
+     style="display:none;position:fixed;top:0;right:0;width:390px;max-width:96vw;height:100vh;background:#f9f9f9;border-left:2px solid #5b9bbd;box-shadow:-4px 0 24px rgba(0,0,0,0.18);z-index:1000;overflow-y:auto;padding:18px 16px 30px 16px;font-family:sans-serif;font-size:0.88em;box-sizing:border-box;transform:translateX(100%);transition:transform 0.28s cubic-bezier(0.16,1,0.3,1);">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+    <strong id="ga-title" style="font-size:1.05em;color:#1a4a6b;">Graph assistant</strong>
+    <button type="button" onclick="closeGraphAssistant()" title="Close" style="background:none;border:none;font-size:1.4em;cursor:pointer;color:#555;padding:2px 6px;">✕</button>
+  </div>
+
+  <div id="ga-subtitle" style="font-size:0.82em;color:#666;margin-bottom:14px;">
+    Generates wxMaxima code to insert into the editor.
+  </div>
+
+  <div id="ga-form-container"></div>
+
+  <div style="margin-top:12px;margin-bottom:10px;">
+    <div style="font-weight:bold;color:#1a4a6b;margin-bottom:4px;font-size:0.9em;">Generated code preview:</div>
+    <pre id="ga-preview"
+         style="background:#fff;border:1px solid #c5d8e8;border-radius:4px;padding:8px 10px;font-size:0.8em;font-family:monospace;white-space:pre-wrap;word-break:break-word;color:#333;min-height:60px;max-height:220px;overflow-y:auto;margin:0;">Fill in the form...</pre>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button type="button" onclick="insertGraphAssistantCode()"
+            style="flex:1;padding:8px 12px;background:#1a4a6b;color:#fff;border:none;border-radius:4px;font-weight:bold;cursor:pointer;font-size:0.92em;">
+      ✅ Insert into editor
+    </button>
+    <button type="button" id="ga-copy-btn" onclick="copyGraphAssistantCode()"
+            style="padding:8px 12px;background:#f7f1df;color:#6a4b00;border:1px solid #d5bf74;border-radius:4px;cursor:pointer;font-size:0.92em;">
+      📋 Copy
+    </button>
+    <button type="button" onclick="resetGraphAssistantForm()"
+            style="padding:8px 12px;background:#eee;color:#555;border:1px solid #bbb;border-radius:4px;cursor:pointer;font-size:0.92em;">
+      🔄 Reset
+    </button>
+  </div>
+
+  <div id="ga-error" style="color:#c0392b;font-size:0.82em;margin-top:8px;display:none;"></div>
+</div>
+
+<script>
+(function() {
+  var currentAssistantType = '2d';
+
+  function getCommonStyleInput() {
+    return 'width:100%;margin:3px 0 8px;padding:4px 6px;box-sizing:border-box;border:1px solid #bbb;border-radius:3px;';
+  }
+
+  function getGrid2Style() {
+    return 'display:grid;grid-template-columns:1fr 1fr;gap:6px;';
+  }
+
+  function render2DForm() {
+    return `
+      <fieldset style="border:1px solid #c5d8e8;border-radius:5px;padding:10px 12px;margin-bottom:10px;">
+        <legend style="color:#1a4a6b;font-weight:bold;padding:0 4px;">Graph frame</legend>
+        <label>Title <em>(optional)</em><br>
+          <input id="ga-2d-title" type="text" placeholder="e.g. Compared curves" style="${getCommonStyleInput()}">
+        </label>
+        <div style="${getGrid2Style()}">
+          <label>frame x min *<br><input id="ga-2d-xmin" type="text" placeholder="-5" style="${getCommonStyleInput()}"></label>
+          <label>frame x max *<br><input id="ga-2d-xmax" type="text" placeholder="5" style="${getCommonStyleInput()}"></label>
+          <label>frame y min *<br><input id="ga-2d-ymin" type="text" placeholder="-5" style="${getCommonStyleInput()}"></label>
+          <label>frame y max *<br><input id="ga-2d-ymax" type="text" placeholder="5" style="${getCommonStyleInput()}"></label>
+        </div>
+      </fieldset>
+
+      <fieldset style="border:1px solid #c5d8e8;border-radius:5px;padding:10px 12px;margin-bottom:10px;">
+        <legend style="color:#1a4a6b;font-weight:bold;padding:0 4px;">Curve 1</legend>
+        <label>f(x) = *<br><input id="ga-2d-fx1" type="text" placeholder="sin(x)" style="${getCommonStyleInput()}font-family:monospace;"></label>
+        <div style="${getGrid2Style()}">
+          <label>plot x min *<br><input id="ga-2d-xmin1" type="text" placeholder="-5" style="${getCommonStyleInput()}"></label>
+          <label>plot x max *<br><input id="ga-2d-xmax1" type="text" placeholder="5" style="${getCommonStyleInput()}"></label>
+        </div>
+        <label>Label <em>(optional)</em><br><input id="ga-2d-key1" type="text" placeholder="f(x)=sin(x)" style="${getCommonStyleInput()}"></label>
+        <div style="${getGrid2Style()}">
+          <label>Color<br>
+            <select id="ga-2d-color1" style="${getCommonStyleInput()}">
+              <option value="black">black</option><option value="blue">blue</option><option value="red">red</option>
+              <option value="green">green</option><option value="magenta">magenta</option><option value="cyan">cyan</option>
+              <option value="brown">brown</option><option value="yellow">yellow</option>
+            </select>
+          </label>
+          <label>Thickness<br>
+            <select id="ga-2d-width1" style="${getCommonStyleInput()}">
+              <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+              <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <div style="margin-bottom:10px;">
+        <button type="button" id="ga-add-second-curve"
+                onclick="toggleSecondCurve2D()"
+                style="padding:7px 10px;background:#eef7ea;color:#2f5b1a;border:1px solid #6b9d5b;border-radius:4px;cursor:pointer;font-size:0.92em;">
+          ➕ Add a 2nd curve
+        </button>
+      </div>
+
+      <fieldset id="ga-2d-second-curve"
+                style="display:none;border:1px solid #d7e6c9;border-radius:5px;padding:10px 12px;margin-bottom:10px;background:#fcfefb;">
+        <legend style="color:#2f5b1a;font-weight:bold;padding:0 4px;">Curve 2</legend>
+        <label>g(x) = <br><input id="ga-2d-fx2" type="text" placeholder="cos(x)" style="${getCommonStyleInput()}font-family:monospace;"></label>
+        <div style="${getGrid2Style()}">
+          <label>plot x min<br><input id="ga-2d-xmin2" type="text" placeholder="-5" style="${getCommonStyleInput()}"></label>
+          <label>plot x max<br><input id="ga-2d-xmax2" type="text" placeholder="5" style="${getCommonStyleInput()}"></label>
+        </div>
+        <label>Label <em>(optional)</em><br><input id="ga-2d-key2" type="text" placeholder="g(x)=cos(x)" style="${getCommonStyleInput()}"></label>
+        <div style="${getGrid2Style()}">
+          <label>Color<br>
+            <select id="ga-2d-color2" style="${getCommonStyleInput()}">
+              <option value="red" selected>red</option><option value="blue">blue</option><option value="black">black</option>
+              <option value="green">green</option><option value="magenta">magenta</option><option value="cyan">cyan</option>
+              <option value="brown">brown</option><option value="yellow">yellow</option>
+            </select>
+          </label>
+          <label>Thickness<br>
+            <select id="ga-2d-width2" style="${getCommonStyleInput()}">
+              <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+              <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset style="border:1px solid #c5d8e8;border-radius:5px;padding:10px 12px;margin-bottom:10px;">
+        <legend style="color:#1a4a6b;font-weight:bold;padding:0 4px;">Options</legend>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="ga-2d-grid" checked> Grid</label>
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="ga-2d-xaxis" checked> x axis</label>
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="ga-2d-yaxis" checked> y axis</label>
+        </div>
+      </fieldset>
+    `;
+  }
+
+  function renderParam2DForm() {
+    return `
+      <fieldset style="border:1px solid #c5d8e8;border-radius:5px;padding:10px 12px;margin-bottom:10px;">
+        <legend style="color:#2f5b1a;font-weight:bold;padding:0 4px;">2D parametric frame</legend>
+        <label>Title <em>(optional)</em><br><input id="ga-p-title" type="text" placeholder="e.g. Circle" style="${getCommonStyleInput()}"></label>
+        <div style="${getGrid2Style()}">
+          <label>frame x min *<br><input id="ga-p-xmin" type="text" placeholder="-2" style="${getCommonStyleInput()}"></label>
+          <label>frame x max *<br><input id="ga-p-xmax" type="text" placeholder="2" style="${getCommonStyleInput()}"></label>
+          <label>frame y min *<br><input id="ga-p-ymin" type="text" placeholder="-2" style="${getCommonStyleInput()}"></label>
+          <label>frame y max *<br><input id="ga-p-ymax" type="text" placeholder="2" style="${getCommonStyleInput()}"></label>
+        </div>
+        <label>x(t) = *<br><input id="ga-p-fx" type="text" placeholder="cos(t)" style="${getCommonStyleInput()}font-family:monospace;"></label>
+        <label>y(t) = *<br><input id="ga-p-fy" type="text" placeholder="sin(t)" style="${getCommonStyleInput()}font-family:monospace;"></label>
+        <div style="${getGrid2Style()}">
+          <label>Parameter<br><input id="ga-p-var" type="text" placeholder="t" value="t" style="${getCommonStyleInput()}"></label>
+          <label>Label <em>(optional)</em><br><input id="ga-p-key" type="text" placeholder="circle" style="${getCommonStyleInput()}"></label>
+          <label>t min *<br><input id="ga-p-tmin" type="text" placeholder="0" style="${getCommonStyleInput()}"></label>
+          <label>t max *<br><input id="ga-p-tmax" type="text" placeholder="2*%pi" style="${getCommonStyleInput()}"></label>
+        </div>
+        <div style="${getGrid2Style()}">
+          <label>Color<br>
+            <select id="ga-p-color" style="${getCommonStyleInput()}">
+              <option value="black">black</option><option value="blue">blue</option><option value="red">red</option>
+              <option value="green">green</option><option value="magenta">magenta</option><option value="cyan">cyan</option>
+              <option value="brown">brown</option><option value="yellow">yellow</option>
+            </select>
+          </label>
+          <label>Thickness<br>
+            <select id="ga-p-width" style="${getCommonStyleInput()}">
+              <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+              <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+            </select>
+          </label>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="ga-p-grid" checked> Grid</label>
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="ga-p-xaxis" checked> x axis</label>
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="ga-p-yaxis" checked> y axis</label>
+        </div>
+      </fieldset>
+    `;
+  }
+
+  function renderParam3DForm() {
+    return `
+      <fieldset style="border:1px solid #f0d0a0;border-radius:5px;padding:10px 12px;margin-bottom:10px;">
+        <legend style="color:#7a3c00;font-weight:bold;padding:0 4px;">3D parametric curve</legend>
+        <label>Title <em>(optional)</em><br><input id="ga-p3-title" type="text" placeholder="e.g. Helix" style="${getCommonStyleInput()}"></label>
+        <label>x(t) = *<br><input id="ga-p3-fx" type="text" placeholder="cos(t)" style="${getCommonStyleInput()}font-family:monospace;"></label>
+        <label>y(t) = *<br><input id="ga-p3-fy" type="text" placeholder="sin(t)" style="${getCommonStyleInput()}font-family:monospace;"></label>
+        <label>z(t) = *<br><input id="ga-p3-fz" type="text" placeholder="t/(2*%pi)" style="${getCommonStyleInput()}font-family:monospace;"></label>
+        <div style="${getGrid2Style()}">
+          <label>Parameter<br><input id="ga-p3-var" type="text" placeholder="t" value="t" style="${getCommonStyleInput()}"></label>
+          <label>nticks<br><input id="ga-p3-nticks" type="text" placeholder="200" value="200" style="${getCommonStyleInput()}"></label>
+          <label>t min *<br><input id="ga-p3-tmin" type="text" placeholder="0" style="${getCommonStyleInput()}"></label>
+          <label>t max *<br><input id="ga-p3-tmax" type="text" placeholder="4*%pi" style="${getCommonStyleInput()}"></label>
+        </div>
+        <div style="${getGrid2Style()}">
+          <label>Color<br>
+            <select id="ga-p3-color" style="${getCommonStyleInput()}">
+              <option value="black">black</option><option value="blue">blue</option><option value="red">red</option>
+              <option value="green">green</option><option value="magenta">magenta</option><option value="cyan">cyan</option>
+              <option value="brown">brown</option><option value="orange">orange</option>
+            </select>
+          </label>
+          <label>Thickness<br>
+            <select id="ga-p3-width" style="${getCommonStyleInput()}">
+              <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+              <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+    `;
+  }
+
+    function render3DForm() {
+    return `
+      <fieldset style="border:1px solid #c5d8e8;border-radius:5px;padding:10px 12px;margin-bottom:10px;">
+        <legend style="color:#4a2870;font-weight:bold;padding:0 4px;">3D graph</legend>
+        <label>Title <em>(optional)</em><br><input id="ga-3d-title" type="text" placeholder="e.g. 3D surface" style="${getCommonStyleInput()}"></label>
+        <label>z = f(x,y) *<br><input id="ga-3d-f" type="text" placeholder="sin(sqrt(x^2+y^2))/sqrt(x^2+y^2)" style="${getCommonStyleInput()}font-family:monospace;"></label>
+        <div style="${getGrid2Style()}">
+          <label>x min *<br><input id="ga-3d-xmin" type="text" placeholder="-6" style="${getCommonStyleInput()}"></label>
+          <label>x max *<br><input id="ga-3d-xmax" type="text" placeholder="6" style="${getCommonStyleInput()}"></label>
+          <label>y min *<br><input id="ga-3d-ymin" type="text" placeholder="-6" style="${getCommonStyleInput()}"></label>
+          <label>y max *<br><input id="ga-3d-ymax" type="text" placeholder="6" style="${getCommonStyleInput()}"></label>
+        </div>
+        <div style="${getGrid2Style()}">
+          <label>Palette<br>
+            <select id="ga-3d-palette" style="${getCommonStyleInput()}">
+              <option value="[blue,cyan,green,yellow,orange,red]">Rainbow (blue→red)</option>
+              <option value="[red,orange,yellow]">Warm (red→yellow)</option>
+              <option value="[black,white]">Grayscale</option>
+              <option value="[violet,blue,cyan,green]">Cool (violet→green)</option>
+              <option value="[blue,cyan,white]">Ocean (blue→white)</option>
+            </select>
+          </label>
+          <label>nticks<br><input id="ga-3d-nticks" type="text" placeholder="60" value="60" style="${getCommonStyleInput()}"></label>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="ga-3d-enhanced" checked> surface_hide</label>
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="ga-3d-enhanced3d" checked> enhanced3d (palette on)</label>
+        </div>
+      </fieldset>
+    `;
+  }
+
+  function renderAssistantForm(type) {
+    var container = document.getElementById('ga-form-container');
+    var title = document.getElementById('ga-title');
+    var subtitle = document.getElementById('ga-subtitle');
+
+    if (type === '2d') {
+      title.textContent = '📈 2D curve assistant';
+      subtitle.textContent = 'Generates a wxdraw2d(...) with one or two explicit curves.';
+      container.innerHTML = render2DForm();
+    } else if (type === 'param2d') {
+      title.textContent = '🔄 2D parametric curve assistant';
+      subtitle.textContent = 'Generates a wxdraw2d(...) with parametric(x(t),y(t),t,...)';
+      container.innerHTML = renderParam2DForm();
+    } else if (type === 'param3d') {
+      title.textContent = '🌀 3D parametric curve assistant';
+      subtitle.textContent = 'Generates a wxdraw3d(...) with parametric(x(t),y(t),z(t),t,...).';
+      container.innerHTML = renderParam3DForm();
+    } else {
+      title.textContent = '🧊 3D graph assistant';
+      subtitle.textContent = 'Generates a wxdraw3d(...) for an explicit surface z=f(x,y).';
+      container.innerHTML = render3DForm();
+    }
+
+    attachPreviewListeners();
+    updateGraphAssistantPreview();
+  }
+
+  window.openGraphAssistant = function(type) {
+    currentAssistantType = type || '2d';
+    renderAssistantForm(currentAssistantType);
+    var panel = document.getElementById('graph-assistant-panel');
+    var overlay = document.getElementById('graph-assistant-overlay');
+    panel.style.display = 'block';
+    overlay.style.display = 'block';
+    panel.getBoundingClientRect();
+    panel.style.transform = 'translateX(0)';
+  };
+
+  window.closeGraphAssistant = function() {
+    var panel = document.getElementById('graph-assistant-panel');
+    var overlay = document.getElementById('graph-assistant-overlay');
+    panel.style.transform = 'translateX(100%)';
+    setTimeout(function() {
+      panel.style.display = 'none';
+      overlay.style.display = 'none';
+    }, 290);
+  };
+
+  window.toggleSecondCurve2D = function() {
+    var block = document.getElementById('ga-2d-second-curve');
+    var btn = document.getElementById('ga-add-second-curve');
+    if (!block || !btn) return;
+    var visible = block.style.display !== 'none';
+    block.style.display = visible ? 'none' : 'block';
+    btn.textContent = visible ? '➕ Add a 2nd curve' : '➖ Remove the 2nd curve';
+    updateGraphAssistantPreview();
+  };
+
+  function val(id) {
+    var el = document.getElementById(id);
+    return el ? el.value.trim() : '';
+  }
+
+  function checked(id) {
+    var el = document.getElementById(id);
+    return !!(el && el.checked);
+  }
+
+  function build2DCode() {
+    var missing = [];
+    var title = val('ga-2d-title');
+    var xmin = val('ga-2d-xmin');
+    var xmax = val('ga-2d-xmax');
+    var ymin = val('ga-2d-ymin');
+    var ymax = val('ga-2d-ymax');
+    var fx1 = val('ga-2d-fx1');
+    var xmin1 = val('ga-2d-xmin1');
+    var xmax1 = val('ga-2d-xmax1');
+    var key1 = val('ga-2d-key1');
+    var color1 = val('ga-2d-color1');
+    var width1 = val('ga-2d-width1');
+
+    if (!xmin) missing.push('frame x min');
+    if (!xmax) missing.push('frame x max');
+    if (!ymin) missing.push('frame y min');
+    if (!ymax) missing.push('frame y max');
+    if (!fx1) missing.push('Curve 1: f(x)');
+    if (!xmin1) missing.push('Curve 1: plot x min');
+    if (!xmax1) missing.push('Curve 1: plot x max');
+
+    var secondVisible = document.getElementById('ga-2d-second-curve') && document.getElementById('ga-2d-second-curve').style.display !== 'none';
+    var fx2 = val('ga-2d-fx2');
+    var xmin2 = val('ga-2d-xmin2');
+    var xmax2 = val('ga-2d-xmax2');
+    var key2 = val('ga-2d-key2');
+    var color2 = val('ga-2d-color2');
+    var width2 = val('ga-2d-width2');
+
+    if (secondVisible && fx2) {
+      if (!xmin2) missing.push('Curve 2: plot x min');
+      if (!xmax2) missing.push('Curve 2: plot x max');
+    }
+
+    if (missing.length) return { ok:false, msg:'Missing required fields: ' + missing.join(', ') };
+
+    var lines = [];
+    lines.push('wxdraw2d(');
+    if (title) lines.push('  title="' + title + '",');
+    if (checked('ga-2d-grid')) lines.push('  grid=true,');
+    if (checked('ga-2d-xaxis')) lines.push('  xaxis=true,');
+    if (checked('ga-2d-yaxis')) lines.push('  yaxis=true,');
+    lines.push('  xrange=[' + xmin + ',' + xmax + '],');
+    lines.push('  yrange=[' + ymin + ',' + ymax + '],');
+
+    var curves = [];
+    var c1 = [];
+    c1.push('color=' + color1);
+    c1.push('line_width=' + width1);
+    if (key1) c1.push('key="' + key1 + '"');
+    c1.push('explicit(' + fx1 + ',x,' + xmin1 + ',' + xmax1 + ')');
+    curves.push('  ' + c1.join(',\n  '));
+
+    if (secondVisible && fx2) {
+      var c2 = [];
+      c2.push('color=' + color2);
+      c2.push('line_width=' + width2);
+      if (key2) c2.push('key="' + key2 + '"');
+      c2.push('explicit(' + fx2 + ',x,' + xmin2 + ',' + xmax2 + ')');
+      curves.push('  ' + c2.join(',\n  '));
+    }
+
+    lines.push(curves.join(',\n'));
+    lines.push(')$');
+    return { ok:true, code:lines.join('\n') };
+  }
+
+  function buildParam2DCode() {
+    var missing = [];
+    var title = val('ga-p-title');
+    var xmin = val('ga-p-xmin');
+    var xmax = val('ga-p-xmax');
+    var ymin = val('ga-p-ymin');
+    var ymax = val('ga-p-ymax');
+    var fx = val('ga-p-fx');
+    var fy = val('ga-p-fy');
+    var v = val('ga-p-var') || 't';
+    var tmin = val('ga-p-tmin');
+    var tmax = val('ga-p-tmax');
+    var key = val('ga-p-key');
+    var color = val('ga-p-color');
+    var width = val('ga-p-width');
+
+    if (!xmin) missing.push('frame x min');
+    if (!xmax) missing.push('frame x max');
+    if (!ymin) missing.push('frame y min');
+    if (!ymax) missing.push('frame y max');
+    if (!fx) missing.push('x(t)');
+    if (!fy) missing.push('y(t)');
+    if (!tmin) missing.push('t min');
+    if (!tmax) missing.push('t max');
+    if (missing.length) return { ok:false, msg:'Missing required fields: ' + missing.join(', ') };
+
+    var lines = [];
+    lines.push('wxdraw2d(');
+    if (title) lines.push('  title="' + title + '",');
+    if (checked('ga-p-grid')) lines.push('  grid=true,');
+    if (checked('ga-p-xaxis')) lines.push('  xaxis=true,');
+    if (checked('ga-p-yaxis')) lines.push('  yaxis=true,');
+    lines.push('  xrange=[' + xmin + ',' + xmax + '],');
+    lines.push('  yrange=[' + ymin + ',' + ymax + '],');
+    lines.push('  color=' + color + ',');
+    lines.push('  line_width=' + width + ',');
+    if (key) lines.push('  key="' + key + '",');
+    lines.push('  parametric(' + fx + ',' + fy + ',' + v + ',' + tmin + ',' + tmax + ')');
+    lines.push(')$');
+    return { ok:true, code:lines.join('\n') };
+  }
+
+  function build3DCode() {
+    var missing = [];
+    var title = val('ga-3d-title');
+    var f = val('ga-3d-f');
+    var xmin = val('ga-3d-xmin');
+    var xmax = val('ga-3d-xmax');
+    var ymin = val('ga-3d-ymin');
+    var ymax = val('ga-3d-ymax');
+    var palette = val('ga-3d-palette');
+    var nticks = val('ga-3d-nticks') || '60';
+
+    if (!f) missing.push('z=f(x,y)');
+    if (!xmin) missing.push('x min');
+    if (!xmax) missing.push('x max');
+    if (!ymin) missing.push('y min');
+    if (!ymax) missing.push('y max');
+    if (missing.length) return { ok:false, msg:'Missing required fields: ' + missing.join(', ') };
+
+    var lines = [];
+    lines.push('wxdraw3d(');
+    if (checked('ga-3d-enhanced')) lines.push('  surface_hide=true,');
+    if (title) lines.push('  title="' + title + '",');
+    if (checked('ga-3d-enhanced3d')) {
+      lines.push('  enhanced3d=true,');
+      lines.push('  palette=' + palette + ',');
+    }
+    lines.push('  nticks=' + nticks + ',');
+    lines.push('  explicit(' + f + ',x,' + xmin + ',' + xmax + ',y,' + ymin + ',' + ymax + ')');
+    lines.push(')$');
+    return { ok:true, code:lines.join('\n') };
+  }
+
+    function buildParam3DCode() {
+    var missing = [];
+    var title = val('ga-p3-title');
+    var fx = val('ga-p3-fx');
+    var fy = val('ga-p3-fy');
+    var fz = val('ga-p3-fz');
+    var v = val('ga-p3-var') || 't';
+    var tmin = val('ga-p3-tmin');
+    var tmax = val('ga-p3-tmax');
+    var nticks = val('ga-p3-nticks') || '200';
+    var color = val('ga-p3-color') || 'blue';
+    var width = val('ga-p3-width') || '2';
+
+    if (!fx) missing.push('x(t)');
+    if (!fy) missing.push('y(t)');
+    if (!fz) missing.push('z(t)');
+    if (!tmin) missing.push('t min');
+    if (!tmax) missing.push('t max');
+    if (missing.length) return { ok:false, msg:'Missing required fields: ' + missing.join(', ') };
+
+    var lines = [];
+    lines.push('wxdraw3d(');
+    if (title) lines.push('  title="' + title + '",');
+    lines.push('  nticks=' + nticks + ',');
+    lines.push('  color=' + color + ',');
+    lines.push('  line_width=' + width + ',');
+    lines.push('  parametric(' + fx + ',' + fy + ',' + fz + ',' + v + ',' + tmin + ',' + tmax + ')');
+    lines.push(')$');
+    return { ok:true, code:lines.join('\n') };
+  }
+
+  function buildCurrentCode() {
+    if (currentAssistantType === '2d') return build2DCode();
+    if (currentAssistantType === 'param2d') return buildParam2DCode();
+    if (currentAssistantType === 'param3d') return buildParam3DCode();
+    return build3DCode();
+  }
+
+  window.updateGraphAssistantPreview = function() {
+    var result = buildCurrentCode();
+    var preview = document.getElementById('ga-preview');
+    var err = document.getElementById('ga-error');
+    err.style.display = 'none';
+    if (result.ok) {
+      preview.textContent = result.code;
+      preview.style.color = '#1a3a2a';
+    } else {
+      preview.textContent = result.msg;
+      preview.style.color = '#999';
+    }
+  };
+
+  window.insertGraphAssistantCode = function() {
+    var result = buildCurrentCode();
+    var err = document.getElementById('ga-error');
+    err.style.display = 'none';
+    if (!result.ok) {
+      err.textContent = result.msg;
+      err.style.display = 'block';
+      return;
+    }
+
+    var textarea = document.getElementById('max');
+    if (!textarea) {
+      err.textContent = 'Editor not found (textarea#max).';
+      err.style.display = 'block';
+      return;
+    }
+
+    var maybe_newline = (textarea.value === '' || textarea.value.endsWith('\n')) ? '' : '\n';
+    textarea.value += maybe_newline + result.code;
+    textarea.dispatchEvent(new Event('input'));
+    textarea.focus();
+    textarea.scrollTop = textarea.scrollHeight;
+    closeGraphAssistant();
+  };
+
+  window.copyGraphAssistantCode = function() {
+    var result = buildCurrentCode();
+    var err = document.getElementById('ga-error');
+    var btn = document.getElementById('ga-copy-btn');
+    err.style.display = 'none';
+
+    if (!result.ok) {
+      err.textContent = result.msg;
+      err.style.display = 'block';
+      return;
+    }
+
+    navigator.clipboard.writeText(result.code).then(function() {
+      var old = btn.textContent;
+      btn.textContent = '✅ Copied!';
+      setTimeout(function() { btn.textContent = old; }, 1500);
+    }).catch(function() {
+      err.textContent = 'Unable to copy to the clipboard.';
+      err.style.display = 'block';
+    });
+  };
+
+  window.resetGraphAssistantForm = function() {
+    renderAssistantForm(currentAssistantType);
+    document.getElementById('ga-error').style.display = 'none';
+  };
+
+  function attachPreviewListeners() {
+    var container = document.getElementById('ga-form-container');
+    if (!container) return;
+    var elements = container.querySelectorAll('input, select, textarea');
+    elements.forEach(function(el) {
+      var evt = (el.type === 'checkbox' || el.tagName === 'SELECT') ? 'change' : 'input';
+      el.addEventListener(evt, updateGraphAssistantPreview);
+    });
+  }
+})();
+</script>
+
 </body>
 </html>
-
