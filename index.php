@@ -26,6 +26,8 @@
 <a href="help/help_es.html" target="_blank">Español</a>, 
 <a href="help/help_en.html" target="_blank">English</a>
 <a href="help/help_gl.html" target="_blank">Galego</a>
+<br>
+<span id="yamwi-history"></span>
 </p>
 
 <div class="menu-row">
@@ -111,6 +113,9 @@
 <option value="eigenvectors(matrix([6,-11,6],[1,0,0],[0,1,0]));">Eigenvectors</option>
 </select>
 
+<span id="yamwi-graph-buttons"></span>
+
+
 </div>
 
 <hr>
@@ -195,7 +200,7 @@ document.getElementById('btn-pdf').addEventListener('click', function () {
 document.getElementById("saveBtn").addEventListener("click", function() {
     var textarea = document.getElementById("max");
     if (!textarea) {
-        alert("La zone de texte 'max' est introuvable !");
+        alert("Text area 'max' not found!");
         return;
     }
     var contenu = textarea.value;
@@ -240,7 +245,7 @@ fileInput.addEventListener('change', (event) => {
 document.getElementById("saveBatchBtn").addEventListener("click", function() {
     var textarea = document.getElementById("max");
     if (!textarea) {
-        alert("La zone de texte 'max' est introuvable !");
+        alert("Text area 'max' not found!");
         return;
     }
     var contenu = textarea.value;
@@ -345,7 +350,7 @@ fileInputWxmx.addEventListener('change', (event) => {
       // Extraction de content.xml
       const contentFile = zip.file('content.xml');
       if (!contentFile) {
-        alert('Fichier content.xml introuvable dans le .wxmx');
+        alert('content.xml not found in the .wxmx file');
         return;
       }
       const xmlText = await contentFile.async('string');
@@ -355,7 +360,7 @@ fileInputWxmx.addEventListener('change', (event) => {
       textarea.value = commands;
 
     } catch (err) {
-      alert('Erreur lors de la lecture du fichier .wxmx : ' + err.message);
+      alert('Error while reading the .wxmx file: ' + err.message);
     }
   };
   reader.readAsArrayBuffer(file);  // JSZip nécessite ArrayBuffer
@@ -391,6 +396,7 @@ function extractWxmxCommands(xmlText) {
 
 <button onclick="window.scrollTo({top: 0, behavior: 'smooth'});">Back to top</button>
 
+
 <p class="small-left"><a href="https://github.com/leo-butler/yamwi/" target = "_blank">Yamwi Source</a>
 <?php
 if ($git_info === '') { $git_info=`git rev-parse HEAD`; };
@@ -399,6 +405,9 @@ echo '<br><span id="yamwi-version">Yamwi version: <a href=https://github.com/leo
 <a class='validation' href='#' onclick="this.href='https://validator.w3.org/check?uri='+encodeURIComponent(location.href); return true;">Validate</a>
 </p>
 
+
+<div id="yamwi-graph-assistant"></div>
+
+
 </body>
 </html>
-
