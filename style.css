@@ -249,3 +249,69 @@ pre.lisp, span.retrieve{
     }
 }
 
+
+/* ===== Yamwi: session history (append to style.css) ===== */
+#yamwi-history { position: relative; display: inline-block; margin-top: 4px; }
+.yamwi-history-btn { font-size: inherit; padding: 4px 16px; cursor: pointer; background: none;
+  border: 1px solid #aaa; border-radius: 3px; vertical-align: baseline; }
+.yamwi-history-menu { display: none; position: fixed; top: 60px; right: 20px; z-index: 9999;
+  background: #fff; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.15);
+  min-width: 260px; max-height: 320px; overflow-y: auto; font-size: .9em; text-align: left; }
+.yamwi-history-menu.is-open { display: block; }
+.yamwi-history-empty { padding: 8px 12px; color: #888; font-style: italic; }
+.yamwi-history-item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid #eee; line-height: 1.5; }
+.yamwi-history-item:hover { background: #f0f4f8; }
+.yamwi-history-label { font-weight: 600; font-size: .82em; color: #555; }
+.yamwi-history-preview { font-size: .78em; color: #888; font-family: monospace; }
+.yamwi-history-clear { padding: 8px 12px; text-align: center; color: #c0392b; cursor: pointer;
+  font-size: .85em; border-top: 1px solid #ddd; font-weight: 600; }
+.yamwi-history-clear:hover { background: #fdf0f0; }
+
+/* ===== Yamwi: graph assistants ===== */
+/* the 4 buttons behave as direct flex items of .menu-row, like before */
+#yamwi-graph-buttons { display: contents; }
+.ga-open-btn { margin-left: 8px; padding: 4px 10px; font-size: .85em; cursor: pointer; border-radius: 4px;
+  font-weight: bold; vertical-align: middle; white-space: nowrap; border: 1px solid; }
+.ga-open-btn.ga-2d      { background: #e8f4f8; border-color: #5b9bbd; color: #1a4a6b; }
+.ga-open-btn.ga-param2d { background: #eef7ea; border-color: #6b9d5b; color: #2f5b1a; }
+.ga-open-btn.ga-3d      { background: #f4ecfb; border-color: #8a63b8; color: #4a2870; }
+.ga-open-btn.ga-param3d { background: #fff3e8; border-color: #c07835; color: #7a3c00; }
+
+.ga-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 999; }
+.ga-overlay.is-visible { display: block; }
+.ga-panel { display: none; position: fixed; top: 0; right: 0; width: 390px; max-width: 96vw; height: 100vh;
+  background: #f9f9f9; border-left: 2px solid #5b9bbd; box-shadow: -4px 0 24px rgba(0,0,0,.18); z-index: 1000;
+  overflow-y: auto; padding: 18px 16px 30px; font-family: sans-serif; font-size: .88em; box-sizing: border-box;
+  transform: translateX(100%); transition: transform .28s cubic-bezier(.16,1,.3,1); }
+.ga-panel.is-visible { display: block; }
+.ga-panel.is-open { transform: translateX(0); }
+.ga-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.ga-title { font-size: 1.05em; color: #1a4a6b; }
+.ga-close { background: none; border: none; font-size: 1.4em; cursor: pointer; color: #555; padding: 2px 6px; }
+.ga-subtitle { font-size: .82em; color: #666; margin-bottom: 14px; }
+.ga-preview-box { margin: 12px 0 10px; }
+.ga-preview-title { font-weight: bold; color: #1a4a6b; margin-bottom: 4px; font-size: .9em; }
+.ga-preview { background: #fff; border: 1px solid #c5d8e8; border-radius: 4px; padding: 8px 10px; font-size: .8em;
+  font-family: monospace; white-space: pre-wrap; word-break: break-word; color: #1a3a2a; min-height: 60px;
+  max-height: 220px; overflow-y: auto; margin: 0; }
+.ga-preview.is-error { color: #999; }
+.ga-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ga-actions button { padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: .92em; border-style: solid; border-width: 1px; }
+.ga-btn-insert { flex: 1; background: #1a4a6b; color: #fff; border-color: #1a4a6b; font-weight: bold; }
+.ga-btn-copy   { background: #f7f1df; color: #6a4b00; border-color: #d5bf74; }
+.ga-btn-reset  { background: #eee; color: #555; border-color: #bbb; }
+.ga-error { display: none; color: #c0392b; font-size: .82em; margin-top: 8px; }
+.ga-error.is-visible { display: block; }
+
+.ga-fieldset { border: 1px solid #c5d8e8; border-radius: 5px; padding: 10px 12px; margin-bottom: 10px; }
+.ga-fieldset.ga-orange { border-color: #f0d0a0; }
+.ga-fieldset.ga-second { border-color: #d7e6c9; background: #fcfefb; }
+.ga-fieldset legend { font-weight: bold; padding: 0 4px; }
+.ga-input { width: 100%; margin: 3px 0 8px; padding: 4px 6px; box-sizing: border-box;
+  border: 1px solid #bbb; border-radius: 3px; }
+.ga-mono { font-family: monospace; }
+.ga-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ga-checks { display: flex; gap: 16px; flex-wrap: wrap; }
+.ga-checks label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.ga-add-curve { padding: 7px 10px; background: #eef7ea; color: #2f5b1a; border: 1px solid #6b9d5b;
+  border-radius: 4px; cursor: pointer; font-size: .92em; }

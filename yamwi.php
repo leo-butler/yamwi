@@ -198,7 +198,7 @@ function write_form() {
        "</textarea><br>\n".
        "<input type=\"button\" value=\"".
             $submit_button.
-            "\" onClick=\"this.form.action=this.form.action.replace(/&max=[^&]*/,'&max='+utoa(this.form.max.value)); location.href=this.form.action;\">\n".
+            "\" onClick=\"if (window.autoSaveSession) { autoSaveSession(); } this.form.action=this.form.action.replace(/&max=[^&]*/,'&max='+utoa(this.form.max.value)); location.href=this.form.action;\">\n".
        "<input type=\"button\" value=\"".
             $clear_button.
             "\" onClick=\"this.form.max.value=''; return false;\">\n".
